@@ -7,9 +7,10 @@
 //+------------------------------------------------------------------+
 //| CDashboardPanel                                                   |
 //| Dibuja un panel HUD (objetos de chart) con el estado del Governor:|
-//| equity, PnL diario, filtros de horario/spread y estado de cuenta. |
-//| Incluye un boton [?] que despliega una guia rapida de uso para   |
-//| usuarios nuevos.                                                  |
+//| equity, PnL diario, filtros de horario/spread, exposicion y      |
+//| estado de cuenta. Estilo dashboard oscuro con "chips" de estado, |
+//| separadores y un banner de estado a todo el ancho.               |
+//| Incluye un boton [?] que despliega una guia rapida de uso.       |
 //+------------------------------------------------------------------+
 class CDashboardPanel
   {
@@ -30,19 +31,27 @@ private:
    string            m_helpButtonName;
 
    color             m_clrBg;
+   color             m_clrBg2;
    color             m_clrBorder;
-   color             m_clrAccent;
+   color             m_clrAccent1;
+   color             m_clrAccent2;
    color             m_clrText;
    color             m_clrMuted;
    color             m_clrOk;
+   color             m_clrOkBg;
    color             m_clrWarn;
+   color             m_clrWarnBg;
    color             m_clrBad;
+   color             m_clrBadBg;
 
    void              EnsureRectangle(const string name,int x,int y,int w,int h,color bg,color border,int zOrder);
-   void              EnsureLabel(const string name,int x,int y,color clr,int fontSize);
+   void              SetRectColor(const string name,color bg,color border);
+   void              EnsureLabel(const string name,int x,int y,color clr,int fontSize,const string font="Segoe UI");
    void              SetText(const string name,const string text,color clr);
    void              SetVisible(const string name,bool visible);
    void              CreateTutorialPanel(void);
+   void              CreateChipRow(const string key,int x,int y,int labelW,int chipW,int chipH);
+   void              UpdateChip(const string key,const string text,color fg,color bg);
 
 public:
                      CDashboardPanel(void);
@@ -72,33 +81,38 @@ public:
   };
 
 //+------------------------------------------------------------------+
-//| Constructor: paleta de colores estilo panel oscuro/fintech       |
+//| Constructor: paleta oscura estilo dashboard SaaS 2026            |
 //+------------------------------------------------------------------+
 CDashboardPanel::CDashboardPanel(void)
   {
    m_prefix   = "MTG_PANEL_";
    m_x        = 12;
    m_y        = 12;
-   m_width    = 340;
-   m_height   = 252;
+   m_width    = 360;
+   m_height   = 346;
    m_created  = false;
 
    m_tutX             = m_x+m_width+10;
    m_tutY             = m_y;
-   m_tutWidth         = 360;
+   m_tutWidth         = 380;
    m_tutorialCreated  = false;
    m_tutorialVisible  = false;
    m_tutorialLineCount= 0;
    m_helpButtonName   = m_prefix+"HELP_BTN";
 
-   m_clrBg     = (color)C'18,22,30';
-   m_clrBorder = (color)C'60,70,85';
-   m_clrAccent = (color)C'0,180,230';
-   m_clrText   = (color)C'225,230,235';
-   m_clrMuted  = (color)C'140,150,160';
-   m_clrOk     = (color)C'50,200,120';
-   m_clrWarn   = (color)C'240,170,50';
-   m_clrBad    = (color)C'235,70,80';
+   m_clrBg      = (color)C'14,16,22';
+   m_clrBg2     = (color)C'26,29,38';
+   m_clrBorder  = (color)C'42,47,58';
+   m_clrAccent1 = (color)C'56,178,255';
+   m_clrAccent2 = (color)C'150,110,255';
+   m_clrText    = (color)C'232,235,240';
+   m_clrMuted   = (color)C'132,140,153';
+   m_clrOk      = (color)C'52,211,153';
+   m_clrOkBg    = (color)C'20,45,38';
+   m_clrWarn    = (color)C'251,191,80';
+   m_clrWarnBg  = (color)C'50,40,18';
+   m_clrBad     = (color)C'248,113,120';
+   m_clrBadBg   = (color)C'52,22,26';
   }
 
 //+------------------------------------------------------------------+
@@ -128,9 +142,18 @@ void CDashboardPanel::EnsureRectangle(const string name,int x,int y,int w,int h,
   }
 
 //+------------------------------------------------------------------+
-//| Crea (si no existe) una etiqueta de texto monoespaciada          |
+//| Cambia solo el color de un rectangulo ya creado (para "chips")   |
 //+------------------------------------------------------------------+
-void CDashboardPanel::EnsureLabel(const string name,int x,int y,color clr,int fontSize)
+void CDashboardPanel::SetRectColor(const string name,color bg,color border)
+  {
+   ObjectSetInteger(0,name,OBJPROP_BGCOLOR,bg);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,border);
+  }
+
+//+------------------------------------------------------------------+
+//| Crea (si no existe) una etiqueta de texto                        |
+//+------------------------------------------------------------------+
+void CDashboardPanel::EnsureLabel(const string name,int x,int y,color clr,int fontSize,const string font)
   {
    if(ObjectFind(0,name)<0)
      {
@@ -139,10 +162,10 @@ void CDashboardPanel::EnsureLabel(const string name,int x,int y,color clr,int fo
       ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
       ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
       ObjectSetInteger(0,name,OBJPROP_ANCHOR,ANCHOR_LEFT_UPPER);
-      ObjectSetString(0,name,OBJPROP_FONT,"Consolas");
-      ObjectSetInteger(0,name,OBJPROP_ZORDER,5);
+      ObjectSetInteger(0,name,OBJPROP_ZORDER,6);
      }
 
+   ObjectSetString(0,name,OBJPROP_FONT,font);
    ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
    ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
    ObjectSetInteger(0,name,OBJPROP_COLOR,clr);
@@ -159,7 +182,7 @@ void CDashboardPanel::SetText(const string name,const string text,color clr)
   }
 
 //+------------------------------------------------------------------+
-//| Muestra u oculta un objeto sin borrarlo (trucode  timeframes)    |
+//| Muestra u oculta un objeto sin borrarlo (via timeframes)         |
 //+------------------------------------------------------------------+
 void CDashboardPanel::SetVisible(const string name,bool visible)
   {
@@ -167,29 +190,81 @@ void CDashboardPanel::SetVisible(const string name,bool visible)
   }
 
 //+------------------------------------------------------------------+
+//| Crea una fila "etiqueta + chip de estado" (fondo + texto blanco) |
+//+------------------------------------------------------------------+
+void CDashboardPanel::CreateChipRow(const string key,int x,int y,int labelW,int chipW,int chipH)
+  {
+   EnsureLabel(m_prefix+key+"_LBL",x,y+3,m_clrMuted,9);
+   EnsureRectangle(m_prefix+key+"_CHIPBG",x+labelW,y,chipW,chipH,m_clrBg2,m_clrBorder,2);
+   EnsureLabel(m_prefix+key+"_CHIPTXT",x+labelW+10,y+3,m_clrText,8);
+  }
+
+//+------------------------------------------------------------------+
+//| Actualiza texto y colores de una fila tipo "chip"                |
+//+------------------------------------------------------------------+
+void CDashboardPanel::UpdateChip(const string key,const string text,color fg,color bg)
+  {
+   SetRectColor(m_prefix+key+"_CHIPBG",bg,bg);
+   SetText(m_prefix+key+"_CHIPTXT",text,fg);
+  }
+
+//+------------------------------------------------------------------+
 //| Construye la estructura fija del panel principal + boton ayuda   |
 //+------------------------------------------------------------------+
 void CDashboardPanel::Create(void)
   {
+   // Sombra sutil (profundidad) + fondo principal
+   EnsureRectangle(m_prefix+"SHADOW",m_x+3,m_y+3,m_width,m_height,(color)C'0,0,0',(color)C'0,0,0',-1);
    EnsureRectangle(m_prefix+"BG",m_x,m_y,m_width,m_height,m_clrBg,m_clrBorder,0);
-   EnsureRectangle(m_prefix+"ACCENT",m_x,m_y,m_width,3,m_clrAccent,m_clrAccent,1);
 
-   int cx = m_x+14;
-   int cy = m_y+14;
+   // Barra de acento en degradado (dos tonos)
+   EnsureRectangle(m_prefix+"ACCENT1",m_x,m_y,m_width/2,3,m_clrAccent1,m_clrAccent1,2);
+   EnsureRectangle(m_prefix+"ACCENT2",m_x+m_width/2,m_y,m_width-m_width/2,3,m_clrAccent2,m_clrAccent2,2);
 
-   EnsureLabel(m_prefix+"TITLE"   ,cx,cy      ,m_clrAccent,11);
-   EnsureLabel(m_prefix+"TIME"    ,cx,cy+20   ,m_clrMuted ,8);
-   EnsureLabel(m_prefix+"BALANCE" ,cx,cy+42   ,m_clrText  ,9);
-   EnsureLabel(m_prefix+"EQUITY"  ,cx,cy+60   ,m_clrText  ,9);
-   EnsureLabel(m_prefix+"PNL"     ,cx,cy+78   ,m_clrText  ,9);
-   EnsureLabel(m_prefix+"LIMITS"  ,cx,cy+100  ,m_clrMuted ,9);
-   EnsureLabel(m_prefix+"HOURS"   ,cx,cy+120  ,m_clrText  ,9);
-   EnsureLabel(m_prefix+"SPREAD"  ,cx,cy+138  ,m_clrText  ,9);
-   EnsureLabel(m_prefix+"POS"     ,cx,cy+156  ,m_clrMuted ,9);
-   EnsureLabel(m_prefix+"EXPOSURE",cx,cy+174  ,m_clrText  ,9);
-   EnsureLabel(m_prefix+"STATUS"  ,cx,cy+202  ,m_clrOk    ,11);
+   int px = m_x+16;
+   int pw = m_width-32;
 
-   SetText(m_prefix+"TITLE","METATRACER GOVERNOR",m_clrAccent);
+   int y = m_y+18;
+   EnsureLabel(m_prefix+"TITLE",px,y,m_clrText,13,"Segoe UI Semibold");
+   y += 24;
+   EnsureLabel(m_prefix+"TIME",px,y,m_clrMuted,8);
+   y += 20;
+   EnsureRectangle(m_prefix+"DIV1",px,y,pw,1,m_clrBorder,m_clrBorder,2);
+   y += 14;
+
+   EnsureLabel(m_prefix+"BALANCE_LBL",px,y,m_clrMuted,9);
+   EnsureLabel(m_prefix+"BALANCE_VAL",px+150,y,m_clrText,9);
+   y += 20;
+   EnsureLabel(m_prefix+"EQUITY_LBL",px,y,m_clrMuted,9);
+   EnsureLabel(m_prefix+"EQUITY_VAL",px+150,y,m_clrText,9);
+   y += 20;
+   EnsureLabel(m_prefix+"PNL_LBL",px,y,m_clrMuted,9);
+   EnsureLabel(m_prefix+"PNL_VAL",px+150,y,m_clrOk,9);
+   y += 22;
+
+   EnsureRectangle(m_prefix+"DIV2",px,y,pw,1,m_clrBorder,m_clrBorder,2);
+   y += 14;
+   EnsureLabel(m_prefix+"LIMITS",px,y,m_clrMuted,8);
+   y += 22;
+
+   EnsureRectangle(m_prefix+"DIV3",px,y,pw,1,m_clrBorder,m_clrBorder,2);
+   y += 12;
+   CreateChipRow("HOURS",px,y,110,90,18);
+   y += 24;
+   CreateChipRow("SPREAD",px,y,110,90,18);
+   y += 24;
+   CreateChipRow("EXPOSURE",px,y,110,150,18);
+   y += 26;
+
+   EnsureRectangle(m_prefix+"DIV4",px,y,pw,1,m_clrBorder,m_clrBorder,2);
+   y += 14;
+   EnsureLabel(m_prefix+"POS",px,y,m_clrMuted,9);
+   y += 24;
+
+   EnsureRectangle(m_prefix+"STATUS_BG",px,y,pw,32,m_clrOkBg,m_clrOk,2);
+   EnsureLabel(m_prefix+"STATUS_TXT",px+12,y+8,m_clrOk,10,"Segoe UI Semibold");
+
+   SetText(m_prefix+"TITLE","MetaTracer Governor",m_clrText);
 
    // Boton de ayuda [?] en la esquina superior derecha del panel
    if(ObjectFind(0,m_helpButtonName)<0)
@@ -198,16 +273,16 @@ void CDashboardPanel::Create(void)
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_CORNER,CORNER_LEFT_UPPER);
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_SELECTABLE,false);
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_HIDDEN,true);
-      ObjectSetInteger(0,m_helpButtonName,OBJPROP_XSIZE,24);
+      ObjectSetInteger(0,m_helpButtonName,OBJPROP_XSIZE,22);
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_YSIZE,20);
-      ObjectSetInteger(0,m_helpButtonName,OBJPROP_XDISTANCE,m_x+m_width-34);
-      ObjectSetInteger(0,m_helpButtonName,OBJPROP_YDISTANCE,m_y+8);
+      ObjectSetInteger(0,m_helpButtonName,OBJPROP_XDISTANCE,m_x+m_width-32);
+      ObjectSetInteger(0,m_helpButtonName,OBJPROP_YDISTANCE,m_y+10);
       ObjectSetString(0,m_helpButtonName,OBJPROP_TEXT,"?");
-      ObjectSetString(0,m_helpButtonName,OBJPROP_FONT,"Consolas");
+      ObjectSetString(0,m_helpButtonName,OBJPROP_FONT,"Segoe UI Semibold");
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_FONTSIZE,9);
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_COLOR,m_clrText);
-      ObjectSetInteger(0,m_helpButtonName,OBJPROP_BGCOLOR,(color)C'35,42,55');
-      ObjectSetInteger(0,m_helpButtonName,OBJPROP_BORDER_COLOR,m_clrAccent);
+      ObjectSetInteger(0,m_helpButtonName,OBJPROP_BGCOLOR,m_clrBg2);
+      ObjectSetInteger(0,m_helpButtonName,OBJPROP_BORDER_COLOR,m_clrAccent1);
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_ZORDER,10);
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_STATE,false);
      }
@@ -261,7 +336,7 @@ void CDashboardPanel::CreateTutorialPanel(void)
    m_tutorialLineCount = n;
    int h = 30+n*14;
 
-   EnsureRectangle(m_prefix+"TUT_BG",m_tutX,m_tutY,m_tutWidth,h,m_clrBg,m_clrAccent,0);
+   EnsureRectangle(m_prefix+"TUT_BG",m_tutX,m_tutY,m_tutWidth,h,m_clrBg,m_clrAccent1,0);
 
    int cx = m_tutX+14;
    int cy = m_tutY+14;
@@ -269,13 +344,11 @@ void CDashboardPanel::CreateTutorialPanel(void)
    for(int i=0;i<n;i++)
      {
       string name = StringFormat("%sTUT_%d",m_prefix,i);
-      color  clr  = (i==0) ? m_clrAccent : m_clrText;
+      color  clr  = (i==0) ? m_clrAccent1 : m_clrText;
       int    size = (i==0) ? 10 : 9;
       EnsureLabel(name,cx,cy+i*14,clr,size);
       SetText(name,lines[i],clr);
      }
-
-   m_tutorialCreated = true;
   }
 
 //+------------------------------------------------------------------+
@@ -304,22 +377,38 @@ void CDashboardPanel::Update(const string serverTime,
    if(!m_created)
       Create();
 
-   color pnlColor      = (dailyPnLMoney>0.0) ? m_clrOk : (dailyPnLMoney<0.0 ? m_clrBad : m_clrMuted);
-   color hoursColor    = hoursOk  ? m_clrOk : m_clrWarn;
-   color spreadColor   = spreadOk ? m_clrOk : m_clrWarn;
-   color exposureColor = exposureReduced ? m_clrBad : m_clrOk;
-   color statusColor   = blocked  ? m_clrBad : m_clrOk;
+   color pnlColor = (dailyPnLMoney>0.0) ? m_clrOk : (dailyPnLMoney<0.0 ? m_clrBad : m_clrMuted);
 
-   SetText(m_prefix+"TIME"   ,StringFormat("Servidor: %s",serverTime),m_clrMuted);
-   SetText(m_prefix+"BALANCE",StringFormat("%-16s %.2f %s","Balance base:",dayStartBalance,currency),m_clrText);
-   SetText(m_prefix+"EQUITY" ,StringFormat("%-16s %.2f %s","Equity:",equity,currency),m_clrText);
-   SetText(m_prefix+"PNL"    ,StringFormat("%-16s %.2f %s (%.2f%%)","PnL diario:",dailyPnLMoney,currency,dailyPnLPercent),pnlColor);
-   SetText(m_prefix+"LIMITS" ,StringFormat("Meta +%.2f%%  |  Perdida max -%.2f%%",targetProfitPercent,maxLossPercent),m_clrMuted);
-   SetText(m_prefix+"HOURS"  ,StringFormat("%-16s %s [%s]","Horario:",hoursOk?"OK":"FUERA",hoursRange),hoursColor);
-   SetText(m_prefix+"SPREAD" ,StringFormat("%-16s %.1f pips [max %.1f] %s","Spread "+symbol+":",spreadPips,maxSpreadPips,spreadOk?"OK":"ALTO"),spreadColor);
-   SetText(m_prefix+"POS"    ,StringFormat("Posiciones gestionadas: %d",managedPositions),m_clrMuted);
-   SetText(m_prefix+"EXPOSURE",StringFormat("%-16s %s","Exposicion:",exposureStatus),exposureColor);
-   SetText(m_prefix+"STATUS" ,blocked ? StringFormat("[ BLOQUEADA ] %s",blockReason) : "[ OPERATIVA ]",statusColor);
+   SetText(m_prefix+"TIME",StringFormat("Servidor: %s",serverTime),m_clrMuted);
+   SetText(m_prefix+"BALANCE_LBL","Balance base",m_clrMuted);
+   SetText(m_prefix+"BALANCE_VAL",StringFormat("%.2f %s",dayStartBalance,currency),m_clrText);
+   SetText(m_prefix+"EQUITY_LBL","Equity",m_clrMuted);
+   SetText(m_prefix+"EQUITY_VAL",StringFormat("%.2f %s",equity,currency),m_clrText);
+   SetText(m_prefix+"PNL_LBL","PnL diario",m_clrMuted);
+   SetText(m_prefix+"PNL_VAL",StringFormat("%.2f %s (%.2f%%)",dailyPnLMoney,currency,dailyPnLPercent),pnlColor);
+   SetText(m_prefix+"LIMITS",StringFormat("Meta +%.2f%%   |   Perdida max -%.2f%%",targetProfitPercent,maxLossPercent),m_clrMuted);
+
+   SetText(m_prefix+"HOURS_LBL","Horario "+hoursRange,m_clrMuted);
+   UpdateChip("HOURS",hoursOk?"OK":"FUERA",hoursOk?m_clrOk:m_clrWarn,hoursOk?m_clrOkBg:m_clrWarnBg);
+
+   SetText(m_prefix+"SPREAD_LBL","Spread "+symbol,m_clrMuted);
+   UpdateChip("SPREAD",StringFormat("%.1f / %.1f",spreadPips,maxSpreadPips),spreadOk?m_clrOk:m_clrWarn,spreadOk?m_clrOkBg:m_clrWarnBg);
+
+   SetText(m_prefix+"EXPOSURE_LBL","Exposicion",m_clrMuted);
+   UpdateChip("EXPOSURE",exposureStatus,exposureReduced?m_clrBad:m_clrOk,exposureReduced?m_clrBadBg:m_clrOkBg);
+
+   SetText(m_prefix+"POS",StringFormat("Posiciones gestionadas: %d",managedPositions),m_clrMuted);
+
+   if(blocked)
+     {
+      SetRectColor(m_prefix+"STATUS_BG",m_clrBadBg,m_clrBad);
+      SetText(m_prefix+"STATUS_TXT",StringFormat("BLOQUEADA  -  %s",blockReason),m_clrBad);
+     }
+   else
+     {
+      SetRectColor(m_prefix+"STATUS_BG",m_clrOkBg,m_clrOk);
+      SetText(m_prefix+"STATUS_TXT","OPERATIVA",m_clrOk);
+     }
 
    ChartRedraw(0);
   }
@@ -334,13 +423,15 @@ bool CDashboardPanel::OnObjectClick(const string clickedObject)
       return false;
 
    if(!m_tutorialCreated)
+     {
       CreateTutorialPanel();
+      m_tutorialCreated = true;
+     }
 
    m_tutorialVisible = !m_tutorialVisible;
 
    SetVisible(m_prefix+"TUT_BG",m_tutorialVisible);
-   int n = m_tutorialLineCount;
-   for(int i=0;i<n;i++)
+   for(int i=0;i<m_tutorialLineCount;i++)
       SetVisible(StringFormat("%sTUT_%d",m_prefix,i),m_tutorialVisible);
 
    ObjectSetInteger(0,m_helpButtonName,OBJPROP_STATE,false);
