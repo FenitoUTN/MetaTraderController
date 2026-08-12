@@ -22,13 +22,15 @@ private:
    int               m_height;
    bool              m_created;
 
-   int               m_tutX;
-   int               m_tutY;
    int               m_tutWidth;
    bool              m_tutorialCreated;
    bool              m_tutorialVisible;
    int               m_tutorialLineCount;
    string            m_helpButtonName;
+
+   string            m_objNames[];
+   int               m_objRelX[];
+   int               m_objRelY[];
 
    color             m_clrBg;
    color             m_clrBg2;
@@ -44,7 +46,7 @@ private:
    color             m_clrBad;
    color             m_clrBadBg;
 
-   void              EnsureRectangle(const string name,int x,int y,int w,int h,color bg,color border,int zOrder);
+   void              EnsureRectangle(const string name,int x,int y,int w,int h,color bg,color border,int zOrder,bool selectable=false);
    void              SetRectColor(const string name,color bg,color border);
    void              EnsureLabel(const string name,int x,int y,color clr,int fontSize,const string font="Segoe UI");
    void              SetText(const string name,const string text,color clr);
@@ -52,6 +54,10 @@ private:
    void              CreateTutorialPanel(void);
    void              CreateChipRow(const string key,int x,int y,int labelW,int chipW,int chipH);
    void              UpdateChip(const string key,const string text,color fg,color bg);
+   void              RegisterObject(const string name,int x,int y);
+   void              RepositionAll(void);
+   void              LoadSavedPosition(void);
+   void              SavePosition(void);
 
 public:
                      CDashboardPanel(void);
@@ -77,6 +83,7 @@ public:
                              bool   blocked,
                              const string blockReason);
    bool              OnObjectClick(const string clickedObject);
+   bool              OnObjectDrag(const string draggedObject);
    void              Destroy(void);
   };
 
@@ -92,8 +99,6 @@ CDashboardPanel::CDashboardPanel(void)
    m_height   = 346;
    m_created  = false;
 
-   m_tutX             = m_x+m_width+10;
-   m_tutY             = m_y;
    m_tutWidth         = 380;
    m_tutorialCreated  = false;
    m_tutorialVisible  = false;
@@ -118,15 +123,16 @@ CDashboardPanel::CDashboardPanel(void)
 //+------------------------------------------------------------------+
 //| Crea (si no existe) un rectangulo de fondo/borde/acento          |
 //+------------------------------------------------------------------+
-void CDashboardPanel::EnsureRectangle(const string name,int x,int y,int w,int h,color bg,color border,int zOrder)
+void CDashboardPanel::EnsureRectangle(const string name,int x,int y,int w,int h,color bg,color border,int zOrder,bool selectable)
   {
    if(ObjectFind(0,name)<0)
      {
       ObjectCreate(0,name,OBJ_RECTANGLE_LABEL,0,0,0);
       ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
-      ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+      ObjectSetInteger(0,name,OBJPROP_SELECTABLE,selectable);
       ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
       ObjectSetInteger(0,name,OBJPROP_BACK,false);
+      RegisterObject(name,x,y);
      }
 
    ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
@@ -163,6 +169,7 @@ void CDashboardPanel::EnsureLabel(const string name,int x,int y,color clr,int fo
       ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
       ObjectSetInteger(0,name,OBJPROP_ANCHOR,ANCHOR_LEFT_UPPER);
       ObjectSetInteger(0,name,OBJPROP_ZORDER,6);
+      RegisterObject(name,x,y);
      }
 
    ObjectSetString(0,name,OBJPROP_FONT,font);
@@ -190,6 +197,59 @@ void CDashboardPanel::SetVisible(const string name,bool visible)
   }
 
 //+------------------------------------------------------------------+
+//| Registra un objeto (y su offset relativo al origen del panel)    |
+//| para poder reposicionar todo el panel de una sola vez al mover   |
+//| el rectangulo de fondo.                                          |
+//+------------------------------------------------------------------+
+void CDashboardPanel::RegisterObject(const string name,int x,int y)
+  {
+   int n = ArraySize(m_objNames);
+   ArrayResize(m_objNames,n+1);
+   ArrayResize(m_objRelX,n+1);
+   ArrayResize(m_objRelY,n+1);
+   m_objNames[n] = name;
+   m_objRelX[n]  = x-m_x;
+   m_objRelY[n]  = y-m_y;
+  }
+
+//+------------------------------------------------------------------+
+//| Reposiciona todos los objetos registrados segun el origen actual |
+//| del panel (m_x, m_y). Se llama al arrastrar el panel.            |
+//+------------------------------------------------------------------+
+void CDashboardPanel::RepositionAll(void)
+  {
+   for(int i=0;i<ArraySize(m_objNames);i++)
+     {
+      ObjectSetInteger(0,m_objNames[i],OBJPROP_XDISTANCE,m_x+m_objRelX[i]);
+      ObjectSetInteger(0,m_objNames[i],OBJPROP_YDISTANCE,m_y+m_objRelY[i]);
+     }
+
+   ObjectSetInteger(0,m_prefix+"BG",OBJPROP_XDISTANCE,m_x);
+   ObjectSetInteger(0,m_prefix+"BG",OBJPROP_YDISTANCE,m_y);
+  }
+
+//+------------------------------------------------------------------+
+//| Restaura la ultima posicion guardada del panel (si existe)       |
+//+------------------------------------------------------------------+
+void CDashboardPanel::LoadSavedPosition(void)
+  {
+   if(GlobalVariableCheck("MTG_PanelX") && GlobalVariableCheck("MTG_PanelY"))
+     {
+      m_x = (int)GlobalVariableGet("MTG_PanelX");
+      m_y = (int)GlobalVariableGet("MTG_PanelY");
+     }
+  }
+
+//+------------------------------------------------------------------+
+//| Guarda la posicion actual del panel (persiste entre sesiones)    |
+//+------------------------------------------------------------------+
+void CDashboardPanel::SavePosition(void)
+  {
+   GlobalVariableSet("MTG_PanelX",(double)m_x);
+   GlobalVariableSet("MTG_PanelY",(double)m_y);
+  }
+
+//+------------------------------------------------------------------+
 //| Crea una fila "etiqueta + chip de estado" (fondo + texto blanco) |
 //+------------------------------------------------------------------+
 void CDashboardPanel::CreateChipRow(const string key,int x,int y,int labelW,int chipW,int chipH)
@@ -213,9 +273,11 @@ void CDashboardPanel::UpdateChip(const string key,const string text,color fg,col
 //+------------------------------------------------------------------+
 void CDashboardPanel::Create(void)
   {
-   // Sombra sutil (profundidad) + fondo principal
+   LoadSavedPosition();
+
+   // Sombra sutil (profundidad) + fondo principal (arrastrable: agarra y mueve todo el panel)
    EnsureRectangle(m_prefix+"SHADOW",m_x+3,m_y+3,m_width,m_height,(color)C'0,0,0',(color)C'0,0,0',-1);
-   EnsureRectangle(m_prefix+"BG",m_x,m_y,m_width,m_height,m_clrBg,m_clrBorder,0);
+   EnsureRectangle(m_prefix+"BG",m_x,m_y,m_width,m_height,m_clrBg,m_clrBorder,0,true);
 
    // Barra de acento en degradado (dos tonos)
    EnsureRectangle(m_prefix+"ACCENT1",m_x,m_y,m_width/2,3,m_clrAccent1,m_clrAccent1,2);
@@ -285,6 +347,7 @@ void CDashboardPanel::Create(void)
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_BORDER_COLOR,m_clrAccent1);
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_ZORDER,10);
       ObjectSetInteger(0,m_helpButtonName,OBJPROP_STATE,false);
+      RegisterObject(m_helpButtonName,m_x+m_width-32,m_y+10);
      }
 
    ChartRedraw(0);
@@ -336,10 +399,13 @@ void CDashboardPanel::CreateTutorialPanel(void)
    m_tutorialLineCount = n;
    int h = 30+n*14;
 
-   EnsureRectangle(m_prefix+"TUT_BG",m_tutX,m_tutY,m_tutWidth,h,m_clrBg,m_clrAccent1,0);
+   int tutX = m_x+m_width+10;
+   int tutY = m_y;
 
-   int cx = m_tutX+14;
-   int cy = m_tutY+14;
+   EnsureRectangle(m_prefix+"TUT_BG",tutX,tutY,m_tutWidth,h,m_clrBg,m_clrAccent1,0);
+
+   int cx = tutX+14;
+   int cy = tutY+14;
 
    for(int i=0;i<n;i++)
      {
@@ -441,11 +507,34 @@ bool CDashboardPanel::OnObjectClick(const string clickedObject)
   }
 
 //+------------------------------------------------------------------+
+//| Procesa el arrastre del panel: al mover el fondo (BG), reubica   |
+//| todos los demas objetos registrados y guarda la nueva posicion.  |
+//+------------------------------------------------------------------+
+bool CDashboardPanel::OnObjectDrag(const string draggedObject)
+  {
+   if(draggedObject!=m_prefix+"BG")
+      return false;
+
+   m_x = (int)ObjectGetInteger(0,m_prefix+"BG",OBJPROP_XDISTANCE);
+   m_y = (int)ObjectGetInteger(0,m_prefix+"BG",OBJPROP_YDISTANCE);
+
+   RepositionAll();
+   SavePosition();
+   ChartRedraw(0);
+
+   return true;
+  }
+
+//+------------------------------------------------------------------+
 //| Elimina todos los objetos del panel (llamar en OnDeinit)         |
 //+------------------------------------------------------------------+
 void CDashboardPanel::Destroy(void)
   {
    ObjectsDeleteAll(0,m_prefix);
+   ArrayResize(m_objNames,0);
+   ArrayResize(m_objRelX,0);
+   ArrayResize(m_objRelY,0);
+   m_created = false;
    ChartRedraw(0);
   }
 //+------------------------------------------------------------------+

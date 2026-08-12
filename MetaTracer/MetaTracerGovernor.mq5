@@ -233,12 +233,15 @@ void OnDeinit(const int reason)
   }
 
 //+------------------------------------------------------------------+
-//| Maneja eventos del chart (click en el boton [?] de ayuda).      |
+//| Maneja eventos del chart: click en el boton [?] de ayuda, y      |
+//| arrastre del panel para reposicionarlo.                          |
 //+------------------------------------------------------------------+
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
   {
    if(id==CHARTEVENT_OBJECT_CLICK)
       g_dashboard.OnObjectClick(sparam);
+   else if(id==CHARTEVENT_OBJECT_DRAG)
+      g_dashboard.OnObjectDrag(sparam);
   }
 
 //+------------------------------------------------------------------+
