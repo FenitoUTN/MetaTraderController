@@ -25,7 +25,7 @@ No es un sistema de entrada/señales: es un **gobernador de cuenta**. Vigila y p
 - **Control de exposición correlacionada**: agrupa las posiciones abiertas por qué tan correlacionados están sus símbolos (usando historial de precios propio del bróker) y reduce automáticamente el riesgo combinado cuando supera el límite configurado.
 - **Filtros informativos de horario y spread**: calculan y muestran si conviene operar ahora mismo según la ventana horaria y el spread actual.
 - **Cálculo de lotaje por riesgo**: `CalculateLotSize()` deriva el lotaje exacto a partir del % de riesgo, el balance y la distancia del Stop Loss, ajustado al paso de volumen del bróker.
-- **Panel visual en el gráfico** (objetos de chart, no `Comment()`) con estado en vivo: equity, PnL diario, filtros, exposición y estado de la cuenta — con un botón `[?]` que despliega una guía rápida de uso para usuarios nuevos.
+- **Panel visual en el gráfico** (objetos de chart, no `Comment()`), estilo dashboard oscuro con "chips" de estado y banner de cuenta: equity, PnL diario, filtros, exposición y estado de la cuenta — arrastrable con el mouse y con posición persistente entre sesiones, más un botón `[?]` con guía rápida de uso para usuarios nuevos.
 
 ## Estructura del proyecto
 
@@ -106,13 +106,13 @@ Revisa `compile.log` — debe terminar con `Result: 0 errors, 0 warnings`. El c�
 
 ## Panel visual y guía integrada
 
-El dashboard se dibuja con objetos de chart (`OBJ_RECTANGLE_LABEL` / `OBJ_LABEL` / `OBJ_BUTTON`) en vez de `Comment()`, para lograr colores de estado (verde/ámbar/rojo) y una apariencia de panel profesional. Incluye:
+El dashboard se dibuja con objetos de chart (`OBJ_RECTANGLE_LABEL` / `OBJ_LABEL` / `OBJ_BUTTON`) en vez de `Comment()`, con un estilo de dashboard oscuro (tipografía Segoe UI, columnas alineadas, "chips" de color para cada estado y un banner de cuenta a todo el ancho) en vez de texto plano. Incluye:
 
 - Equity, balance base del día y PnL diario ($ y %).
-- Estado de los filtros de horario y spread.
-- Estado de la exposición correlacionada.
-- Estado general de la cuenta (`OPERATIVA` / `BLOQUEADA` + motivo).
+- Estado de los filtros de horario y spread, y de la exposición correlacionada, como chips de color (verde/ámbar/rojo).
+- Banner de estado general de la cuenta (`OPERATIVA` / `BLOQUEADA` + motivo).
 - Botón `[?]` que despliega/oculta una guía rápida de uso, pensada para quien nunca usó el EA.
+- **Arrastrable**: clic sostenido sobre el panel y se mueve a cualquier parte del gráfico; recuerda la última posición (vía variables globales del terminal) aunque quites y vuelvas a adjuntar el EA o reinicies MT5.
 
 ## Web Terminal
 
