@@ -1,0 +1,9 @@
+# Compiled MQL5 binaries and build logs (source of truth is the .mq5/.mqh)
+MetaTracer/*.ex5
+MetaTracer/compile.log
+
+# Installer binaries
+*.exe
+
+# Local Ruflo/claude-flow state (not part of the project)
+.claude-flow/
